@@ -32,4 +32,6 @@ EXPOSE 8001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO- http://localhost:8001/api/health || exit 1
 
-CMD ["node", "dist/main.js"]
+# Set RUN_MIGRATIONS=true on platforms without a pre-deploy hook (e.g. Northflank).
+# A failed migration aborts startup instead of serving a stale schema.
+CMD ["sh", "-c", "if [ \"$RUN_MIGRATIONS\" = \"true\" ]; then node ./node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js; fi && exec node dist/main.js"]
