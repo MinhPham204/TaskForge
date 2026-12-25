@@ -23,7 +23,7 @@
     "test:components": "node src/tests/task-semantic-components.test.js",
     "test:dashboard": "node src/tests/stitch-dashboard.test.js",
     "test:mytasks": "node src/tests/stitch-mytasks.test.js",
-    "test:inbox": "node src/tests/stitch-inbox.test.js",
+    "test:inbox": "node src/tests/stitch-inbox.test.js && node src/tests/inbox-approvals.test.js && node src/tests/inbox-dates.test.js",
     "test:projects": "node src/tests/stitch-projects.test.js",
     "test:teams": "node src/tests/stitch-teams.test.js",
     "test:project-board": "node src/tests/stitch-project-board.test.js",
@@ -31,7 +31,7 @@
     "test:task-cache": "node src/tests/task-cache.test.js",
     "test:task-editor": "node src/tests/task-editor.test.js",
     "test:task-assignment": "node src/tests/task-assignment.test.js",
-    "test": "node src/tests/reset-session.test.js && node src/tests/file-operations.test.js && node src/tests/board-transitions.test.js && node src/tests/board-reconciliation.test.js && node src/tests/task-assignment.test.js && node src/tests/task-editor.test.js && node src/tests/task-cache.test.js && node src/tests/http-boundary.test.js && node src/tests/task-capabilities.test.js && node src/tests/organization-role-management.test.js && node src/tests/organization-rbac.test.js && node src/tests/workspace-compatibility.test.js && node src/tests/task-workflow.test.js && node src/tests/theme-foundation.test.js && node src/tests/account-contract.test.js && node src/tests/workspace-settings-contract.test.js && node src/tests/productivity-navigation-contract.test.js && node src/tests/task-attention.test.js && node src/tests/task-semantic-components.test.js && node src/tests/stitch-dashboard.test.js && node src/tests/stitch-mytasks.test.js && node src/tests/stitch-inbox.test.js && node src/tests/stitch-projects.test.js && node src/tests/stitch-teams.test.js && node src/tests/stitch-project-board.test.js && node src/tests/stitch-workspace-onboarding.test.js",
+    "test": "node src/tests/reset-session.test.js && node src/tests/file-operations.test.js && node src/tests/board-transitions.test.js && node src/tests/board-reconciliation.test.js && node src/tests/task-assignment.test.js && node src/tests/task-editor.test.js && node src/tests/task-cache.test.js && node src/tests/http-boundary.test.js && node src/tests/task-capabilities.test.js && node src/tests/organization-role-management.test.js && node src/tests/organization-rbac.test.js && node src/tests/workspace-compatibility.test.js && node src/tests/task-workflow.test.js && node src/tests/theme-foundation.test.js && node src/tests/account-contract.test.js && node src/tests/workspace-settings-contract.test.js && node src/tests/productivity-navigation-contract.test.js && node src/tests/task-attention.test.js && node src/tests/task-semantic-components.test.js && node src/tests/stitch-dashboard.test.js && node src/tests/stitch-mytasks.test.js && node src/tests/stitch-inbox.test.js && node src/tests/inbox-approvals.test.js && node src/tests/inbox-dates.test.js && node src/tests/stitch-projects.test.js && node src/tests/stitch-teams.test.js && node src/tests/stitch-project-board.test.js && node src/tests/stitch-workspace-onboarding.test.js",
     "preview": "vite preview",
     "test:http-boundary": "node src/tests/http-boundary.test.js",
     "test:reset-session": "node src/tests/reset-session.test.js"

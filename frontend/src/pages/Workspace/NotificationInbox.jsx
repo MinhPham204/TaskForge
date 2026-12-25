@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import toast from 'react-hot-toast';
 import {
   LuCheckCheck,
   LuSlidersHorizontal,
@@ -26,83 +27,13 @@ import {
   useMarkNotificationReadMutation,
   useMarkNotificationUnreadMutation,
 } from '../../services/collaborationApi';
+import { useGetApprovalQueueQuery, useResolveApprovalMutation } from '../../services/taskApi';
 import { getNotificationDestination } from '../../utils/navigation';
-import InboxActionRequiredCard from './components/InboxActionRequiredCard';
+import { findPendingApproval } from '../../utils/inboxApprovals';
+import { describeNotificationDate } from '../../utils/inboxDates';
 import InboxDistributionCard from './components/InboxDistributionCard';
 import InboxPreferencesCard from './components/InboxPreferencesCard';
 import InboxShortcutsModal from './components/InboxShortcutsModal';
-
-const REFERENCE_NOTIFICATIONS = [
-  {
-    id: 'ref-1',
-    category: 'approval',
-    typeCode: 'APPROVAL_REQUESTED',
-    title: 'Finalize review acceptance checklist',
-    actor: 'Alex Vance',
-    workspace: 'TaskForge SaaS Core Platform',
-    timestamp: '16:22',
-    timeframe: 'today',
-    unread: true,
-    contextBadge: 'Pending Sign-off',
-    refCode: 'Release Block #409',
-    actions: ['approve', 'reject', 'view_task'],
-    targetUrl: '/projects',
-  },
-  {
-    id: 'ref-2',
-    category: 'assignment',
-    typeCode: 'TASK_ASSIGNED',
-    title: 'Implement project task board',
-    actor: 'Sarah Jenkins',
-    workspace: 'Frontend Engineering',
-    timestamp: '17:22',
-    timeframe: 'today',
-    unread: true,
-    priority: 'High Priority',
-    badge: 'Sprint Target',
-    dueDate: 'Due Sep 16',
-    actions: ['acknowledge', 'open_task'],
-    targetUrl: '/tasks/my',
-  },
-  {
-    id: 'ref-3',
-    category: 'mention',
-    typeCode: 'MENTION',
-    title: 'David Kim mentioned you in Security Audit & Tenant Isolation Certification',
-    actor: 'David Kim',
-    workspace: 'Security Audit & Tenant Isolation Certification',
-    snippet: '"Alex, can you verify the read models config before staging rollout?"',
-    team: 'Security & Compliance Team',
-    timestamp: '14:15',
-    timeframe: 'yesterday',
-    unread: false,
-    actions: ['reply'],
-    targetUrl: '/projects',
-  },
-  {
-    id: 'ref-4',
-    category: 'system',
-    typeCode: 'SYSTEM_ALERT',
-    title: 'Automated CI/CD build passed for',
-    codeTarget: 'feature/board-rearchitect',
-    snippet: 'Successfully deployed to staging preview cluster (us-east-1). All 142 integration tests green.',
-    timestamp: 'Sep 28',
-    timeframe: 'earlier',
-    unread: false,
-    actions: ['acknowledge'],
-  },
-  {
-    id: 'ref-5',
-    category: 'system',
-    typeCode: 'MILESTONE',
-    title: 'Q3 Workspace Milestone completed',
-    snippet: '100% of sprint deliverables shipped on time. 44 epics closed across SaaS Platform and Infrastructure.',
-    timestamp: 'Sep 25',
-    timeframe: 'earlier',
-    unread: false,
-    actions: ['inspect'],
-  },
-];
 
 const NotificationInbox = () => {
   const navigate = useNavigate();
@@ -119,13 +50,20 @@ const NotificationInbox = () => {
 
   const [markRead] = useMarkNotificationReadMutation();
   const [markUnread] = useMarkNotificationUnreadMutation();
+  const {
+    data: approvalQueue,
+    isError: isApprovalQueueError,
+    refetch: refetchApprovalQueue,
+  } = useGetApprovalQueueQuery();
+  const [resolveApproval, { isLoading: isResolvingApproval }] = useResolveApprovalMutation();
 
   const [activeTab, setActiveTab] = useState('all');
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'unread' | 'priority'
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
   const [readStateOverrides, setReadStateOverrides] = useState({});
   const [archivedIds, setArchivedIds] = useState([]);
-  const [approvedIds, setApprovedIds] = useState([]);
+  const [resolvedActions, setResolvedActions] = useState({});
+  const [rejectDraft, setRejectDraft] = useState(null);
   const [acknowledgedIds, setAcknowledgedIds] = useState([]);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
   const [actionFeedback, setActionFeedback] = useState(null);
@@ -156,9 +94,12 @@ const NotificationInbox = () => {
     setTimeout(() => setActionFeedback(null), 3500);
   };
 
-  // Harmonize API notifications and Stitch reference items
+  // Shape server notifications for the feed
   const allNotifications = useMemo(() => {
-    const mappedApi = (Array.isArray(apiNotifications) ? apiNotifications : []).map((n) => {
+    // The API orders by read state; the feed reads newest first.
+    const newestFirst = (Array.isArray(apiNotifications) ? [...apiNotifications] : [])
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    return newestFirst.map((n) => {
       const typeCode = n.typeCode || '';
       let category = 'system';
       if (typeCode.includes('APPROVAL')) category = 'approval';
@@ -189,35 +130,13 @@ const NotificationInbox = () => {
         title,
         actor,
         workspace,
-        timestamp: new Date(n.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        timeframe: 'today',
+        ...describeNotificationDate(n.createdAt),
         unread: isUnread,
         targetUrl,
         actions: category === 'approval' ? ['approve', 'reject', 'view_task'] : ['open_task'],
         raw: n,
       };
     });
-
-    const mappedRef = REFERENCE_NOTIFICATIONS.map((item) => {
-      const isUnread = readStateOverrides[item.id] !== undefined
-        ? !readStateOverrides[item.id]
-        : item.unread;
-      return {
-        ...item,
-        isApi: false,
-        unread: isUnread,
-      };
-    });
-
-    // If API has items, prepend them to the reference items ensuring no duplicates
-    const combined = [...mappedApi];
-    mappedRef.forEach((refItem) => {
-      if (!combined.some((c) => c.title === refItem.title)) {
-        combined.push(refItem);
-      }
-    });
-
-    return combined;
   }, [apiNotifications, readStateOverrides, activeOrg]);
 
   // Tab counts
@@ -240,11 +159,11 @@ const NotificationInbox = () => {
     const systemAlerts = list.filter((n) => n.category === 'system').length;
     const mentions = list.filter((n) => n.category === 'mention').length;
     return {
-      taskAssignments: taskAssignments || 5,
-      approvalSignoffs: approvalSignoffs || 2,
-      systemAlerts: systemAlerts || 4,
-      mentions: mentions || 1,
-      total: list.length || 12,
+      taskAssignments,
+      approvalSignoffs,
+      systemAlerts,
+      mentions,
+      total: list.length,
     };
   }, [allNotifications, archivedIds]);
 
@@ -320,10 +239,22 @@ const NotificationInbox = () => {
     showFeedback('All notifications marked as read');
   };
 
-  const handleApprove = (item) => {
-    setApprovedIds((prev) => [...prev, item.id]);
-    setReadStateOverrides((prev) => ({ ...prev, [item.id]: true }));
-    showFeedback(`Approved: ${item.title}`);
+  const handleResolve = async (item, approval, action, reason) => {
+    try {
+      await resolveApproval({
+        projectId: approval.projectId,
+        taskId: approval.taskId,
+        action,
+        reason,
+      }).unwrap();
+    } catch (err) {
+      toast.error(err?.data?.message || `Failed to ${action} task.`);
+      return;
+    }
+    setResolvedActions((prev) => ({ ...prev, [item.id]: action }));
+    setRejectDraft(null);
+    toast.success(`${action === 'approve' ? 'Approved' : 'Rejected'}: ${item.title}`);
+    if (item.unread) await handleToggleRead(item);
   };
 
   const handleAcknowledge = (item) => {
@@ -383,8 +314,10 @@ const NotificationInbox = () => {
   };
 
   const renderNotificationCard = (item) => {
-    const isApproved = approvedIds.includes(item.id);
+    const resolvedAction = resolvedActions[item.id];
+    const isRejecting = rejectDraft?.id === item.id;
     const isAcknowledged = acknowledgedIds.includes(item.id);
+    const pendingApproval = findPendingApproval(item.raw, approvalQueue);
 
     return (
       <div
@@ -514,25 +447,39 @@ const NotificationInbox = () => {
               <div className="flex items-center gap-2">
                 {item.category === 'approval' && (
                   <>
-                    {isApproved ? (
+                    {resolvedAction === 'reject' ? (
+                      <span className="px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 rounded-md border border-rose-500/20">
+                        Rejected
+                      </span>
+                    ) : resolvedAction === 'approve' ? (
                       <span className="px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 rounded-md border border-emerald-500/20 flex items-center gap-1">
                         <LuCheck className="w-3.5 h-3.5" /> Approved
                       </span>
-                    ) : (
+                    ) : item.isApi && isApprovalQueueError && !approvalQueue ? (
+                      <button
+                        type="button"
+                        onClick={() => refetchApprovalQueue()}
+                        className="px-2.5 py-1 text-xs font-medium text-content-muted hover:text-content bg-surface-muted hover:bg-border/60 rounded-md transition-colors cursor-pointer"
+                      >
+                        Retry loading approval
+                      </button>
+                    ) : pendingApproval && (
                       <>
                         <button
                           type="button"
-                          onClick={() => handleApprove(item)}
-                          className="px-2.5 py-1 text-xs font-semibold text-white bg-primary hover:bg-blue-600 rounded-md shadow-xs transition-colors cursor-pointer"
+                          disabled={isResolvingApproval}
+                          onClick={() => handleResolve(item, pendingApproval, 'approve')}
+                          className="px-2.5 py-1 text-xs font-semibold text-white bg-primary hover:bg-blue-600 rounded-md shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                           Approve
                         </button>
                         <button
                           type="button"
-                          onClick={() => showFeedback('Feedback dialog opened')}
+                          disabled={isResolvingApproval}
+                          onClick={() => setRejectDraft({ id: item.id, reason: '' })}
                           className="px-2.5 py-1 text-xs font-medium text-content-muted hover:text-content bg-surface-muted hover:bg-border/60 rounded-md transition-colors cursor-pointer"
                         >
-                          Reject / Comment
+                          Reject
                         </button>
                       </>
                     )}
@@ -595,6 +542,40 @@ const NotificationInbox = () => {
                 )}
               </div>
             </div>
+
+            {isRejecting && pendingApproval && (
+              <form
+                className="flex flex-wrap items-center gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  handleResolve(item, pendingApproval, 'reject', rejectDraft.reason.trim() || undefined);
+                }}
+              >
+                <input
+                  autoFocus
+                  value={rejectDraft.reason}
+                  onChange={(event) => setRejectDraft({ id: item.id, reason: event.target.value })}
+                  maxLength={10000}
+                  aria-label="Rejection reason"
+                  placeholder="Reason (optional)"
+                  className="flex-1 min-w-48 px-2.5 py-1 text-xs rounded-md bg-surface border border-border text-content"
+                />
+                <button
+                  type="submit"
+                  disabled={isResolvingApproval}
+                  className="px-2.5 py-1 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Confirm reject
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRejectDraft(null)}
+                  className="px-2 py-1 text-xs font-medium text-content-muted hover:text-content cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </div>
@@ -865,7 +846,7 @@ const NotificationInbox = () => {
               <div className="space-y-3 pt-2">
                 <div className="px-1">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-content-muted">
-                    Earlier this week
+                    Earlier
                   </span>
                 </div>
                 <div className="space-y-3">
@@ -902,12 +883,6 @@ const NotificationInbox = () => {
 
           {/* Right Column: Quick Triage & Inspector Panel (4 cols) */}
           <div className="lg:col-span-4 space-y-5">
-            {/* Pending Decision Quick Card */}
-            <InboxActionRequiredCard
-              onSignOff={() => showFeedback('P0 Blocker: Alex Vance sign-off completed')}
-              onInspect={() => navigate('/projects')}
-            />
-
             {/* Quick Triage & Category Breakdown */}
             <InboxDistributionCard distribution={distribution} />
 

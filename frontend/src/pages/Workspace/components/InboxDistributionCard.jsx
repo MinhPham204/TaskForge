@@ -2,11 +2,11 @@ import React from 'react';
 
 const InboxDistributionCard = ({ distribution = {} }) => {
   const {
-    taskAssignments = 5,
-    approvalSignoffs = 2,
-    systemAlerts = 4,
-    mentions = 1,
-    total = 12,
+    taskAssignments = 0,
+    approvalSignoffs = 0,
+    systemAlerts = 0,
+    mentions = 0,
+    total = 0,
   } = distribution;
 
   const getPercent = (count) => {

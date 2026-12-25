@@ -30,7 +30,7 @@ assert(inboxSrc.includes('lg:col-span-4'), 'Must contain 4-col triage panel');
 // Timeframe grouping
 assert(inboxSrc.includes('Today'), 'Must group Today items');
 assert(inboxSrc.includes('Yesterday'), 'Must group Yesterday items');
-assert(inboxSrc.includes('Earlier this week'), 'Must group Earlier this week items');
+assert(inboxSrc.includes('Earlier'), 'Must group Earlier items');
 
 // Inline actions
 assert(inboxSrc.includes('Approve'), 'Must support Approve action');
@@ -43,14 +43,10 @@ assert(inboxSrc.includes('shortcuts'), 'Must mention shortcuts reference');
 
 console.log('✓ 1. NotificationInbox.jsx conforms to Stitch reference layout and interactive controls');
 
-// 2. Verify InboxActionRequiredCard.jsx
-const actionCardSrc = readFileSync(join(__dirname, '../pages/Workspace/components/InboxActionRequiredCard.jsx'), 'utf-8');
-assert(actionCardSrc.includes('Action Required'), 'Must display Action Required header');
-assert(actionCardSrc.includes('P0 Blocker'), 'Must highlight P0 Blocker badge');
-assert(actionCardSrc.includes('Sign-off Now'), 'Must provide Sign-off Now action');
-assert(actionCardSrc.includes('Inspect'), 'Must provide Inspect button');
-
-console.log('✓ 2. InboxActionRequiredCard.jsx implements P0 Blocker triage with interactive sign-off');
+// 2. No decision control may be a placeholder
+assert(!inboxSrc.includes('Sign-off Now') && !inboxSrc.includes('InboxActionRequiredCard'), 'Must not render the sample sign-off card');
+assert(inboxSrc.includes('useResolveApprovalMutation'), 'Approve and Reject must use the approval API');
+console.log('✓ 2. Inbox decisions go through the approval API');
 
 // 3. Verify InboxDistributionCard.jsx
 const distCardSrc = readFileSync(join(__dirname, '../pages/Workspace/components/InboxDistributionCard.jsx'), 'utf-8');
