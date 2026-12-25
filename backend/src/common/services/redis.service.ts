@@ -44,21 +44,6 @@ export class RedisService {
 
   // ─── OTP helpers (dùng trong AuthService) ────────────────────────────────────
 
-  /** Lưu OTP đăng ký (prefix: otp:{email}) */
-  async setOtp(email: string, otp: string, ttlSeconds = 300): Promise<void> {
-    await this.setEx(`otp:${email}`, ttlSeconds, otp);
-  }
-
-  /** Lấy OTP đăng ký */
-  async getOtp(email: string): Promise<string | null> {
-    return this.get(`otp:${email}`);
-  }
-
-  /** Xóa OTP đăng ký sau khi verify */
-  async deleteOtp(email: string): Promise<void> {
-    await this.del(`otp:${email}`);
-  }
-
   /** Lưu OTP reset password (prefix: reset-otp:{email}) */
   async setResetOtp(
     email: string,

@@ -25,6 +25,7 @@ import type {
 } from '../persistence/typeorm/onboarding.entities';
 import { writePostgresAudit } from '../../collaboration/application/audit.writer';
 import { PasswordResetChallenges, resetDigest } from './password-reset';
+import { SignupOtpChallenges } from './signup-otp';
 import { UserEntity as ResetUserEntity } from '../persistence/typeorm/onboarding.entities';
 
 export interface CompletePostgresSignupInput {
@@ -123,15 +124,17 @@ export class PostgresAuthService {
     this.users = new PostgresUserRepository(manager);
   }
 
-  async register(email: string): Promise<{ message: string }> {
+  async register(email: string, ip: string): Promise<{ message: string }> {
     const normalizedEmail = normalizeEmail(email);
+    const challenges = this.signupChallenges();
+    // Limit before the lookup so this cannot be used to probe many addresses.
+    await challenges.reserve(normalizedEmail, ip);
     const existing = await this.users.findByEmail(normalizedEmail);
     if (existing) {
       throw new ConflictException('Email is already registered');
     }
 
-    const otp = generateOtp();
-    await this.redisService.setOtp(normalizedEmail, otp, 300);
+    const otp = await challenges.create(normalizedEmail);
     await this.emailService.sendOtpEmail(normalizedEmail, otp);
 
     return { message: 'OTP sent to your email. Valid for 5 minutes.' };
@@ -140,18 +143,10 @@ export class PostgresAuthService {
   async verifyOtp(
     email: string,
     otp: string,
+    ip: string,
   ): Promise<{ verifiedToken: string }> {
     const normalizedEmail = normalizeEmail(email);
-    const storedOtp = await this.redisService.getOtp(normalizedEmail);
-
-    if (!storedOtp) {
-      throw new BadRequestException('OTP has expired or was not found');
-    }
-    if (storedOtp !== otp) {
-      throw new BadRequestException('Invalid OTP');
-    }
-
-    await this.redisService.deleteOtp(normalizedEmail);
+    await this.signupChallenges().consume(normalizedEmail, otp, ip);
 
     return {
       verifiedToken: this.jwtService.sign(
@@ -506,6 +501,13 @@ export class PostgresAuthService {
     };
   }
 
+  private signupChallenges(): SignupOtpChallenges {
+    return new SignupOtpChallenges(
+      this.redisService,
+      requiredConfig(this.config, 'JWT_VERIFIED_SECRET'),
+    );
+  }
+
   private verifyVerifiedEmail(verifiedToken: string | undefined): string {
     if (!verifiedToken) {
       throw new BadRequestException('Verified token is required');
@@ -580,10 +582,6 @@ export class PostgresAuthService {
 
 function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
-}
-
-function generateOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
 function ensurePasswordPolicy(password: string): void {

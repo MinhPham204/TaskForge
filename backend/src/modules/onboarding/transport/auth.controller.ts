@@ -46,14 +46,20 @@ export class PostgresAuthController {
 
   @Post('register')
   @ApiOperation({ summary: 'Send an email verification OTP' })
-  register(@Body() dto: PostgresRegisterDto) {
-    return this.auth.register(dto.email);
+  register(
+    @Body() dto: PostgresRegisterDto,
+    @Req() request: { ip?: string },
+  ) {
+    return this.auth.register(dto.email, request.ip ?? 'unknown');
   }
 
   @Post('verify-otp')
   @ApiOperation({ summary: 'Verify OTP and return a short-lived signup token' })
-  verifyOtp(@Body() dto: PostgresVerifyOtpDto) {
-    return this.auth.verifyOtp(dto.email, dto.otp);
+  verifyOtp(
+    @Body() dto: PostgresVerifyOtpDto,
+    @Req() request: { ip?: string },
+  ) {
+    return this.auth.verifyOtp(dto.email, dto.otp, request.ip ?? 'unknown');
   }
 
   @Post('set-password')

@@ -28,9 +28,7 @@ describe('PostgresAuthService', () => {
     signAsync: jest.fn(),
   } as unknown as JwtService;
   const redis = {
-    setOtp: jest.fn(),
-    getOtp: jest.fn(),
-    deleteOtp: jest.fn(),
+    resetScript: jest.fn(),
   } as unknown as RedisService;
   const email = { sendOtpEmail: jest.fn() } as unknown as EmailService;
   const config = {
@@ -49,9 +47,7 @@ describe('PostgresAuthService', () => {
     (jwt.sign as jest.Mock).mockReset();
     (jwt.verify as jest.Mock).mockReset();
     (jwt.signAsync as jest.Mock).mockReset();
-    (redis.setOtp as jest.Mock).mockReset();
-    (redis.getOtp as jest.Mock).mockReset();
-    (redis.deleteOtp as jest.Mock).mockReset();
+    (redis.resetScript as jest.Mock).mockReset().mockResolvedValue(0);
     (email.sendOtpEmail as jest.Mock).mockReset();
   });
 
@@ -95,20 +91,14 @@ describe('PostgresAuthService', () => {
   it('normalizes registration email before checking and sending an OTP', async () => {
     const service = createService(manager, jwt, redis, email, config);
     findOneBy.mockResolvedValue(null);
-    (redis.setOtp as jest.Mock).mockResolvedValue(undefined);
     (email.sendOtpEmail as jest.Mock).mockResolvedValue(undefined);
 
-    await service.register(' User@Example.Test ');
+    await service.register(' User@Example.Test ', '127.0.0.1');
 
     expect(findOneBy).toHaveBeenCalledWith({ email: 'user@example.test' });
-    expect(redis.setOtp).toHaveBeenCalledWith(
-      'user@example.test',
-      expect.stringMatching(/^\d{6}$/),
-      300,
-    );
     expect(email.sendOtpEmail).toHaveBeenCalledWith(
       'user@example.test',
-      expect.any(String),
+      expect.stringMatching(/^\d{6}$/),
     );
   });
 

@@ -10,13 +10,13 @@ export const resetDigest = (value: string): string =>
   createHash('sha256').update(value).digest('hex');
 const key = (kind: string, value: string) =>
   `auth-reset:${kind}:${resetDigest(value)}`;
-const LIMIT = `
+export const LIMIT = `
 local n = tonumber(redis.call('GET', KEYS[1]) or '0')
 if n >= tonumber(ARGV[1]) then return redis.call('TTL', KEYS[1]) end
 redis.call('INCR', KEYS[1])
 if n == 0 then redis.call('EXPIRE', KEYS[1], 900) end
 return 0`;
-const SEND = `
+export const SEND = `
 local wait = redis.call('TTL', KEYS[1])
 if wait > 0 then return wait end
 local n = tonumber(redis.call('GET', KEYS[2]) or '0')
