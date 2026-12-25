@@ -23,6 +23,11 @@ import {
 import { AuditLogEntity } from '../src/modules/collaboration/persistence/typeorm/collaboration.entities';
 import { PostgresOnboardingTestModule } from '../src/testing/onboarding-test.module';
 
+// Invitations must expire in the future, so this cannot be a fixed date.
+const INVITATION_EXPIRES_AT = new Date(
+  Date.now() + 7 * 24 * 60 * 60 * 1000,
+).toISOString();
+
 describe('PostgreSQL onboarding integration', () => {
   let app: INestApplication;
   let dataSource: DataSource;
@@ -254,7 +259,7 @@ describe('PostgreSQL onboarding integration', () => {
       .set('x-organization-id', first.organizationId)
       .send({
         email: 'recipient@example.test',
-        expiresAt: '2026-12-01T00:00:00.000Z',
+        expiresAt: INVITATION_EXPIRES_AT,
         roleId: await defaultRoleId(second.organizationId, 'MEMBER'),
       })
       .expect(403);
@@ -265,7 +270,7 @@ describe('PostgreSQL onboarding integration', () => {
       .set('x-organization-id', first.organizationId)
       .send({
         email: 'non-member-recipient@example.test',
-        expiresAt: '2026-12-01T00:00:00.000Z',
+        expiresAt: INVITATION_EXPIRES_AT,
         roleId: await defaultRoleId(first.organizationId, 'MEMBER'),
       })
       .expect(403);
@@ -284,7 +289,7 @@ describe('PostgreSQL onboarding integration', () => {
       .set('x-organization-id', first.organizationId)
       .send({
         email: 'inactive-member-recipient@example.test',
-        expiresAt: '2026-12-01T00:00:00.000Z',
+        expiresAt: INVITATION_EXPIRES_AT,
         roleId: await defaultRoleId(first.organizationId, 'MEMBER'),
       })
       .expect(403);
@@ -431,7 +436,7 @@ describe('PostgreSQL onboarding integration', () => {
       first.organizationId,
       {
         email: recipient.email,
-        expiresAt: new Date('2026-12-01T00:00:00.000Z'),
+        expiresAt: new Date(INVITATION_EXPIRES_AT),
         roleId: await defaultRoleId(first.organizationId, 'MEMBER'),
       },
     );
@@ -480,7 +485,7 @@ describe('PostgreSQL onboarding integration', () => {
     });
     const created = await invitations.createInvitation(owner.id, workspace.organizationId, {
       email: recipient.email,
-      expiresAt: new Date('2026-12-01T00:00:00.000Z'),
+      expiresAt: new Date(INVITATION_EXPIRES_AT),
       roleId: await defaultRoleId(workspace.organizationId, 'MEMBER'),
     });
     const token = await accessToken(recipient.id);
@@ -533,7 +538,7 @@ describe('PostgreSQL onboarding integration', () => {
     });
     const created = await invitations.createInvitation(owner.id, workspace.organizationId, {
       email: recipient.email,
-      expiresAt: new Date('2026-12-01T00:00:00.000Z'),
+      expiresAt: new Date(INVITATION_EXPIRES_AT),
     });
     await dataSource.getRepository(OrganizationInvitationEntity).update(
       created.invitation.id,
