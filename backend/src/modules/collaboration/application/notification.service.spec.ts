@@ -84,4 +84,36 @@ describe('PostgresNotificationService', () => {
       expect.objectContaining({ id: notification.id, target: null }),
     ]);
   });
+
+  it('deep-links an approval notification to the Task behind the request', async () => {
+    jest.spyOn(PostgresOrganizationPermissionService.prototype, 'resolve').mockResolvedValue({ permissions: [], isOwner: false, role: {} as never });
+    const manager = {
+      getRepository: jest.fn((entity) => {
+        if (entity === OrganizationMembershipEntity) {
+          return { findOneBy: jest.fn().mockResolvedValue({ id: 'membership-id', organizationId: 'organization-id', userId: 'recipient-user' }) };
+        }
+        if (entity === NotificationEntity) {
+          return {
+            find: jest.fn().mockResolvedValue([
+              { id: 'notification-id', organizationId: 'organization-id', projectId: 'project-id', resourceType: 'TASK_APPROVAL_REQUEST', resourceId: 'request-id' },
+            ]),
+          };
+        }
+        if (entity === ProjectMembershipEntity) {
+          return { findOneBy: jest.fn().mockResolvedValue({ id: 'project-membership-id' }) };
+        }
+        throw new Error('Unexpected repository');
+      }),
+      query: jest.fn().mockResolvedValue([{ taskId: 'task-id' }]),
+    };
+    const service = new PostgresNotificationService({
+      run: async (work: (transactionManager: EntityManager) => Promise<unknown>) =>
+        work(manager as unknown as EntityManager),
+    } as never);
+
+    const [item] = await service.listInbox({ organizationId: 'organization-id', membershipId: 'membership-id' });
+
+    expect(item.target).toEqual({ resourceType: 'TASK', resourceId: 'task-id', projectId: 'project-id' });
+    expect(manager.query).toHaveBeenCalledWith(expect.any(String), ['organization-id', 'project-id', 'request-id']);
+  });
 });

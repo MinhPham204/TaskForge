@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { readReturnPath } from "../../utils/returnPath";
 import Input from "../../components/Inputs/Input";
 import { validateEmail } from "../../utils/helper";
 import axiosInstance from "../../utils/axiosInstance";
@@ -18,6 +19,7 @@ const SignUp = () => {
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
 const handleRegister = async (e) => {
   e.preventDefault();
@@ -102,7 +104,7 @@ const handleFinalSignUp = async (e) => {
       dispatch(setCredentials(response.data));
       localStorage.removeItem("verifiedToken");
       await dispatch(fetchMyOrganizations());
-      navigate("/", {replace: true});
+      navigate(readReturnPath(location.search) ?? "/", {replace: true});
     } else {
       setError("Sign up did not return an authenticated session.");
     }
@@ -209,7 +211,7 @@ const handleFinalSignUp = async (e) => {
         {/* Footer */}
         <p className="text-sm text-gray-600 text-center mt-6">
           Already have an account?{" "}
-          <Link to="/login" className="text-blue-600 hover:underline font-medium">
+          <Link to={{ pathname: "/login", search: location.search }} className="text-blue-600 hover:underline font-medium">
             Login
           </Link>
         </p>

@@ -6,6 +6,7 @@ import {
   Route,
   Outlet,
   Navigate,
+  useLocation,
 } from "react-router-dom";
 
 import PrivateRoute from "./routes/PrivateRoutes";
@@ -17,6 +18,8 @@ import Profile from './pages/Account/Profile'
 import PersonalSettings from './pages/Account/PersonalSettings'
 import MyTasks from "./pages/User/MyTasks";
 import AcceptInvitePage from "./pages/User/AcceptInvitePage";
+import OpenTaskPage from "./pages/User/OpenTaskPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import WorkspaceOnboarding from "./pages/Workspace/WorkspaceOnboarding";
 import WorkspaceSettingsPage from "./pages/Workspace/WorkspaceSettingsPage";
 import NotificationInbox from "./pages/Workspace/NotificationInbox";
@@ -68,6 +71,7 @@ const App = () => {
             {/* Retired route aliases redirect bookmarks to canonical v0.3 paths. */}
             <Route element={<PrivateRoute requireWorkspace={false} />}>
               <Route path="/accept-invite" element={<AcceptInvitePage />} />
+              <Route path="/open-task" element={<OpenTaskPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/admin/dashboard" element={<Navigate to="/dashboard" replace />} />
               <Route path="/user/dashboard" element={<Navigate to="/dashboard" replace />} />
@@ -100,7 +104,11 @@ const App = () => {
               <Route path="/tasks/approval-queue" element={<MyTasks />} />
             </Route>
 
+            {/* Invitation emails already sent use this path. */}
+            <Route path="/invitations/accept" element={<LegacyInviteRedirect />} />
+
             <Route path="/" element={<Root/>}/>
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </BrowserRouter>
        </div>
@@ -108,6 +116,11 @@ const App = () => {
 }
 
 export default App
+
+const LegacyInviteRedirect = () => {
+  const { search } = useLocation();
+  return <Navigate to={`/accept-invite${search}`} replace />;
+};
 
 const Root = () => {
   const { user, loading } = useSelector((state) => state.auth);

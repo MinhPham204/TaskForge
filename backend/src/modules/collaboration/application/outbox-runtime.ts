@@ -138,7 +138,7 @@ export class PostgresOutboxProcessor {
     const clientUrl = (process.env.CLIENT_URL ?? '').replace(/\/$/, '');
     await this.email.sendOrganizationInvitationEmail({
       to: invitation.email, organizationName: organization.name, organizationId: organization.id,
-      invitedByName: inviter.name, acceptLink: `${clientUrl}/invitations/accept?token=${encodeURIComponent(token)}`,
+      invitedByName: inviter.name, acceptLink: `${clientUrl}/accept-invite?token=${encodeURIComponent(token)}`,
     });
     await this.redactInvitationCredential(event);
   }
@@ -160,7 +160,7 @@ export class PostgresOutboxProcessor {
       recipientUserId: recipient.id, projectId: approval.projectId, typeCode: 'TASK_APPROVAL_REQUESTED', resourceType: 'TASK_APPROVAL_REQUEST', resourceId: approval.id,
       safePayload: { taskId: task.id }, deduplicationKey: `outbox-${event.id}-approval-request`,
     });
-    await this.email.sendApprovalRequestEmail({ to: recipient.email, taskTitle: task.title, taskId: task.id, organizationId: event.organizationId, submittedByName: 'A project member' });
+    await this.email.sendApprovalRequestEmail({ to: recipient.email, taskTitle: task.title, taskId: task.id, projectId: approval.projectId, organizationId: event.organizationId, submittedByName: 'A project member' });
   }
 
   private async redactInvitationCredential(event: OutboxEventEntity): Promise<void> {

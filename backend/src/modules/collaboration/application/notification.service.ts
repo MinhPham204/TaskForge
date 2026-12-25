@@ -216,6 +216,29 @@ export class PostgresNotificationService {
       };
     }
 
+    // Approval notifications point at the request; the page to open is its Task.
+    if (notification.resourceType === 'TASK_APPROVAL_REQUEST' && notification.projectId) {
+      const visible = await this.canViewProject(
+        manager,
+        membership,
+        notification.projectId,
+      );
+      if (!visible) return null;
+      const request = await manager.query<Array<{ taskId: string }>>(
+        `SELECT t.id AS "taskId" FROM task_approval_requests ar
+           JOIN tasks t
+             ON t.organization_id = ar.organization_id AND t.project_id = ar.project_id AND t.id = ar.task_id
+          WHERE ar.organization_id = $1 AND ar.project_id = $2 AND ar.id = $3 AND t.archived_at IS NULL`,
+        [notification.organizationId, notification.projectId, notification.resourceId],
+      );
+      if (!request[0]) return null;
+      return {
+        resourceType: 'TASK',
+        resourceId: request[0].taskId,
+        projectId: notification.projectId,
+      };
+    }
+
     if (notification.resourceType === 'TEAM') {
       const team = await manager.query<Array<{ id: string }>>(
         `SELECT id FROM teams

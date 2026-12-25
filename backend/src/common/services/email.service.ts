@@ -105,10 +105,11 @@ export class EmailService {
     dueDate: string;
     organizationName: string;
     taskId: string;
+    projectId: string;
     organizationId: string;
   }): Promise<void> {
     const clientUrl = this.config.get<string>('CLIENT_URL');
-    const taskLink = `${clientUrl}/${options.organizationId}/tasks/${options.taskId}`;
+    const taskLink = buildTaskLink(clientUrl, options);
     await this.sendEmail({
       to: options.to,
       subject: `Task Reminder: "${options.taskTitle}" is due today`,
@@ -150,11 +151,12 @@ export class EmailService {
     to: string;
     taskTitle: string;
     taskId: string;
+    projectId: string;
     organizationId: string;
     submittedByName: string;
   }): Promise<void> {
     const clientUrl = this.config.get<string>('CLIENT_URL');
-    const taskLink = `${clientUrl}/${options.organizationId}/tasks/${options.taskId}`;
+    const taskLink = buildTaskLink(clientUrl, options);
     await this.sendEmail({
       to: options.to,
       subject: `[Action Required] Task "${options.taskTitle}" is pending your approval`,
@@ -502,4 +504,17 @@ export class EmailService {
     </html>
     `;
   }
+}
+
+/** Matches the frontend `/open-task` route. */
+export function buildTaskLink(
+  clientUrl: string | undefined,
+  task: { organizationId: string; projectId: string; taskId: string },
+): string {
+  const query = new URLSearchParams({
+    organization: task.organizationId,
+    project: task.projectId,
+    task: task.taskId,
+  });
+  return `${(clientUrl ?? '').replace(/\/$/, '')}/open-task?${query}`;
 }

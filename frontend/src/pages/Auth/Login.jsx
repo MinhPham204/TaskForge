@@ -3,6 +3,7 @@ import AuthLayout from '../../components/layouts/AuthLayout';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import Input from '../../components/Inputs/Input';
 import { validateEmail } from '../../utils/helper';
+import { readReturnPath } from '../../utils/returnPath';
 import axiosInstance from '../../utils/axiosInstance';
 import { API_PATHS } from '../../utils/apiPaths';
 import { useDispatch } from 'react-redux';
@@ -107,14 +108,7 @@ const Login = () => {
         dispatch(setCredentials(response.data));
         await dispatch(fetchMyOrganizations());
 
-        const query = new URLSearchParams(location.search);
-        const from = query.get('from');
-
-        if (from) {
-          navigate(decodeURIComponent(from), { replace: true });
-        } else {
-          navigate('/dashboard', { replace: true });
-        }
+        navigate(readReturnPath(location.search) ?? '/dashboard', { replace: true });
       }
     } catch (err) {
       if (err.response && err.response.data && err.response.data.message) {
@@ -234,7 +228,7 @@ const Login = () => {
           <div className="flex items-center justify-between text-[13px] text-slate-800 mt-4">
             <p>
               Don't have an account?{' '}
-              <Link className="font-medium text-primary underline" to="/signup">
+              <Link className="font-medium text-primary underline" to={{ pathname: '/signup', search: location.search }}>
                 SignUp
               </Link>
             </p>
