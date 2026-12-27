@@ -121,14 +121,14 @@ const handleFinalSignUp = async (e) => {
 
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
-      <div className="w-full max-w-md bg-white shadow-lg rounded-2xl p-8">
-        <h3 className="text-2xl font-bold text-center text-gray-900">
+    <div className="min-h-screen flex items-center justify-center bg-app-canvas px-4">
+      <div className="w-full max-w-md bg-surface border border-border shadow-lg rounded-2xl p-8">
+        <h3 className="text-2xl font-bold text-center text-content">
           {step === 1 && "Sign Up with Email"}
           {step === 2 && "Verify Your Email"}
           {step === 3 && "Complete Your Profile"}
         </h3>
-        <p className="text-sm text-gray-600 text-center mt-2 mb-6">
+        <p className="text-sm text-content-muted text-center mt-2 mb-6">
           {step === 1 && "Enter your email to receive a verification code."}
           {step === 2 && "We’ve sent a 6-digit code to your email."}
           {step === 3 && "Finish registration, then create or join a workspace."}
@@ -144,7 +144,7 @@ const handleFinalSignUp = async (e) => {
               placeholder="john@example.com"
               type="text"
             />
-            {error && <p className="text-red-500 text-sm">{error}</p>}
+            {error && <p className="text-red-500 dark:text-red-400 text-sm">{error}</p>}
             <button
               type="submit"
               className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition cursor-pointer"
@@ -164,7 +164,7 @@ const handleFinalSignUp = async (e) => {
               placeholder="Enter the code"
               type="text"
             />
-            {error && <p className="text-red-500 text-sm">{error}</p>}
+            {error && <p className="text-red-500 dark:text-red-400 text-sm">{error}</p>}
             <button
               type="submit"
               className="w-full py-2 px-4 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition cursor-pointer"
@@ -174,7 +174,7 @@ const handleFinalSignUp = async (e) => {
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="w-full py-2 px-4 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-lg font-medium transition cursor-pointer"
+              className="w-full py-2 px-4 bg-surface-muted hover:bg-border text-content border border-border rounded-lg font-medium transition cursor-pointer"
             >
               Back
             </button>
@@ -198,7 +198,7 @@ const handleFinalSignUp = async (e) => {
               placeholder="Min 8 characters"
               type="password"
             />
-            {error && <p className="text-red-500 text-sm">{error}</p>}
+            {error && <p className="text-red-500 dark:text-red-400 text-sm">{error}</p>}
             <button
               type="submit"
               className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition cursor-pointer"
@@ -209,9 +209,9 @@ const handleFinalSignUp = async (e) => {
         )}
 
         {/* Footer */}
-        <p className="text-sm text-gray-600 text-center mt-6">
+        <p className="text-sm text-content-muted text-center mt-6">
           Already have an account?{" "}
-          <Link to={{ pathname: "/login", search: location.search }} className="text-blue-600 hover:underline font-medium">
+          <Link to={{ pathname: "/login", search: location.search }} className="text-blue-600 dark:text-blue-400 hover:underline font-medium">
             Login
           </Link>
         </p>

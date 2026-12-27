@@ -13,7 +13,7 @@ const Input = ({value, onChange, label, placeholder, type, disabled = false}) =>
   
   return (
     <div>
-     <label htmlFor={inputId} className="text-[13px] text-slate-800">{label}</label>
+     <label htmlFor={inputId} className="text-[13px] text-content">{label}</label>
     <div className="input-box">
         <input id={inputId} disabled={disabled} type={type == 'password' ? showPassword ? 'text' : 'password' : type}
         placeholder={placeholder}

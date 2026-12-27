@@ -5,7 +5,7 @@ const AuthLayout = ({ children }) => {
   return (
     <div className="flex min-h-screen">
       <div className="w-screen min-h-screen md:h-screen md:overflow-y-auto md:w-[60vw] px-8 sm:px-12 pt-8 pb-12 flex flex-col justify-between">
-        <h2 className="text-lg font-medium text-black">TaskForge</h2>
+        <h2 className="text-lg font-medium text-content">TaskForge</h2>
         <div className="flex-1 flex flex-col justify-center">
           {children}
         </div>
