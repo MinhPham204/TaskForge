@@ -46,6 +46,13 @@ try {
     return route.abort('blockedbyclient');
   });
   page.on('request', request => { if (request.url().startsWith(fixture.baseURL + '/api/')) apiRequests++; if (/\/auth\/(register|verify-otp|set-password)$/.test(request.url())) signupRequests++; });
+  // Printed only when a persisted-state poll fails: what the page sent, and what the API answered.
+  const taskWrites = [];
+  page.on('response', response => {
+    const request = response.request();
+    if (request.method() === 'GET' || request.method() === 'OPTIONS' || !request.url().includes('/tasks/')) return;
+    taskWrites.push(`${request.method()} ${new URL(request.url()).pathname} ${request.postData() ?? ''} -> ${response.status()}`);
+  });
   const api = async (path, options = {}, status) => {
     const token = await page.evaluate(() => localStorage.getItem('token'));
     const response = await context.request.fetch(fixture.baseURL + path, {
@@ -57,7 +64,14 @@ try {
     return response.status() === 204 ? null : response.json();
   };
   const read = (id = scenario.manual) => api(taskPath(id));
-  const poll = async (id, predicate) => expect.poll(async () => predicate(await read(id)), { timeout: 15000 }).toBe(true);
+  const poll = async (id, predicate) => {
+    let task;
+    try { await expect.poll(async () => predicate(task = await read(id)), { timeout: 15000 }).toBe(true); }
+    catch (error) {
+      error.message += `\nExpected: ${predicate}\nLast task: ${JSON.stringify(task)}\nRecent task writes:\n${taskWrites.slice(-8).join('\n')}`;
+      throw error;
+    }
+  };
   const login = async (actor, password = fixture.password) => {
     await page.goto(origin + '/login');
     await page.getByLabel('Email Address', { exact: true }).fill(actor.email);
