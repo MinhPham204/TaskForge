@@ -30,6 +30,7 @@ import Modal from '../../components/common/Modal';
 import { LoadingState, ErrorState } from '../../components/common/PageState';
 import {
   useGetProjectByIdQuery,
+  useGetProjectMembersQuery,
   useUpdateProjectMutation,
   useTransitionProjectLifecycleMutation,
 } from '../../services/projectApi';
@@ -75,6 +76,9 @@ const TABS = [
 const SETUP_TABS = new Set(['participants', 'statuses', 'modules']);
 const PROJECT_TAB_KEYS = new Set(TABS.map((tab) => tab.key));
 
+const initials = (name = '') =>
+  name.trim().split(/\s+/).slice(0, 2).map((word) => word[0] || '').join('').toUpperCase() || '?';
+
 const ProjectDetailPage = () => {
   const { projectId } = useParams();
   const navigate = useNavigate();
@@ -93,6 +97,8 @@ const ProjectDetailPage = () => {
 
   // Queries & Mutations
   const { currentData: project, isLoading, isError, error, refetch } = useGetProjectByIdQuery(projectId);
+
+  const { currentData: members = [] } = useGetProjectMembersQuery(projectId);
 
   const { activeOrganizationId } = useUserAuth();
   const canCreateTask = project?.viewer?.canCreateTask ?? (
@@ -283,34 +289,39 @@ const ProjectDetailPage = () => {
               )}
 
               <div className="flex flex-wrap items-center gap-4 text-xs text-content-muted pt-1">
-                {(project.startDate || project.endDate) && (
+                {(project.startDate || project.dueDate) && (
                   <span className="flex items-center gap-1.5">
                     <LuCalendar className="w-3.5 h-3.5 text-content-muted/70" />
                     {project.startDate
                       ? new Date(project.startDate).toLocaleDateString()
                       : 'No start date'}{' '}
                     &rarr;{' '}
-                    {project.endDate
-                      ? new Date(project.endDate).toLocaleDateString()
-                      : 'Ongoing'}
+                    {project.dueDate
+                      ? new Date(project.dueDate).toLocaleDateString()
+                      : 'No due date'}
                   </span>
                 )}
-                <span className="text-border">•</span>
-                <div className="flex items-center space-x-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span className="text-content font-medium">On track</span>
-                </div>
-                <span className="text-border">•</span>
-                <div className="flex items-center space-x-2">
-                  <span className="text-content-muted text-[11px]">Core Team:</span>
-                  <div className="flex -space-x-1.5 overflow-hidden">
-                    <div className="inline-block h-5 w-5 rounded-full ring-2 ring-surface bg-zinc-800 text-white text-[9px] font-bold flex items-center justify-center">AJ</div>
-                    <div className="inline-block h-5 w-5 rounded-full ring-2 ring-surface bg-purple-600 text-white text-[9px] font-bold flex items-center justify-center">SL</div>
-                    <div className="inline-block h-5 w-5 rounded-full ring-2 ring-surface bg-amber-600 text-white text-[9px] font-bold flex items-center justify-center">MR</div>
-                    <div className="inline-block h-5 w-5 rounded-full ring-2 ring-surface bg-teal-600 text-white text-[9px] font-bold flex items-center justify-center">DK</div>
-                    <div className="inline-block h-5 w-5 rounded-full ring-2 ring-surface bg-surface-muted text-content-muted text-[9px] font-semibold flex items-center justify-center border border-border">+4</div>
+                {members.length > 0 && (
+                  <div className="flex items-center space-x-2">
+                    <span className="text-content-muted text-[11px]">Members:</span>
+                    <div className="flex -space-x-1.5">
+                      {members.slice(0, 4).map((member) => (
+                        <div
+                          key={member.id}
+                          title={member.user?.name}
+                          className="h-5 w-5 rounded-full ring-2 ring-surface bg-zinc-700 text-white text-[9px] font-bold flex items-center justify-center"
+                        >
+                          {initials(member.user?.name)}
+                        </div>
+                      ))}
+                      {members.length > 4 && (
+                        <div className="h-5 w-5 rounded-full ring-2 ring-surface bg-surface-muted text-content-muted text-[9px] font-semibold flex items-center justify-center border border-border">
+                          +{members.length - 4}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
 

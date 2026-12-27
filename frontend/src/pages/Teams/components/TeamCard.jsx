@@ -1,10 +1,7 @@
 import React from 'react';
 import {
-  LuBuilding2,
-  LuFolderKanban,
   LuArrowRight,
   LuEllipsisVertical,
-  LuLayers,
 } from 'react-icons/lu';
 
 const THEME_PALETTES = [
@@ -35,15 +32,6 @@ function getPalette(id = '') {
 const TeamCard = ({ team, onClick }) => {
   const monogram = getMonogram(team.name);
   const palette = getPalette(team.id || team.name);
-  const isDefault = team.name?.toLowerCase().includes('general') || team.isDefault;
-  const projectCount = team.projectsCount !== undefined ? team.projectsCount : (team.projects?.length || 2);
-  const members = team.members || [];
-  const membersCount = team.membersCount || (members.length > 0 ? members.length : 6);
-
-  // Take first 3 members for avatar stack
-  const previewMembers = members.slice(0, 3);
-  const overflowCount = Math.max(0, membersCount - previewMembers.length);
-
   return (
     <div
       onClick={onClick}
@@ -63,19 +51,9 @@ const TeamCard = ({ team, onClick }) => {
                 <h3 className="text-sm font-semibold text-content group-hover:text-primary transition-colors truncate">
                   {team.name}
                 </h3>
-                {isDefault ? (
-                  <span className="text-[10px] bg-surface-muted text-content-muted px-1.5 py-0.5 rounded font-medium border border-border/60">
-                    Default
-                  </span>
-                ) : (
-                  <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded font-medium border border-primary/20">
-                    Department
-                  </span>
-                )}
               </div>
-              <p className="text-[11px] text-content-muted flex items-center mt-0.5 truncate">
-                <LuBuilding2 className="w-3 h-3 mr-1 text-content-muted shrink-0" />
-                <span className="truncate">{team.scope || (isDefault ? 'Organization-wide' : 'Core Department')}</span>
+              <p className="text-[11px] text-content-muted mt-0.5 truncate">
+                Created {new Date(team.createdAt).toLocaleDateString()}
               </p>
             </div>
           </div>
@@ -95,59 +73,11 @@ const TeamCard = ({ team, onClick }) => {
 
         {/* Description */}
         <p className="text-xs text-content-muted mt-3 line-clamp-2 leading-relaxed">
-          {team.description || 'Dedicated collaboration group for coordinating initiatives, deliverables, and permissions.'}
+          {team.description || 'No description provided.'}
         </p>
-
-        {/* Team Meta: Projects & Status */}
-        <div className="mt-4 flex items-center space-x-2">
-          <span className="inline-flex items-center text-[11px] text-content-muted font-medium bg-surface-muted px-2 py-0.5 rounded border border-border/60">
-            <LuFolderKanban className="w-3 h-3 mr-1 text-content-muted" />
-            {projectCount} {projectCount === 1 ? 'project' : 'projects'}
-          </span>
-          <span className="inline-flex items-center text-[11px] text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded font-medium border border-emerald-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5" />
-            Active
-          </span>
-        </div>
       </div>
 
-      {/* Card Bottom: Member Avatars Stack & Action */}
-      <div className="mt-5 pt-3.5 border-t border-border/60 flex items-center justify-between">
-        {/* Avatars Stack */}
-        <div className="flex items-center -space-x-1.5">
-          {previewMembers.length > 0 ? (
-            previewMembers.map((m, idx) => {
-              const name = m.user?.name || m.name || 'Member';
-              const initials = getMonogram(name);
-              return (
-                <div
-                  key={m.id || idx}
-                  className="w-6 h-6 rounded-full bg-zinc-800 text-white flex items-center justify-center text-[10px] font-medium border-2 border-surface ring-1 ring-border/50"
-                  title={name}
-                >
-                  {initials}
-                </div>
-              );
-            })
-          ) : (
-            <>
-              <div className="w-6 h-6 rounded-full bg-zinc-800 text-white flex items-center justify-center text-[10px] font-medium border-2 border-surface ring-1 ring-border/50">
-                AJ
-              </div>
-              <div className="w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px] font-medium border-2 border-surface ring-1 ring-border/50">
-                SL
-              </div>
-            </>
-          )}
-
-          {overflowCount > 0 && (
-            <div className="w-6 h-6 rounded-full bg-surface-muted text-content-muted flex items-center justify-center text-[10px] font-semibold border-2 border-surface ring-1 border-border">
-              +{overflowCount}
-            </div>
-          )}
-        </div>
-
-        {/* View Team Link */}
+      <div className="mt-5 pt-3.5 border-t border-border/60 flex items-center justify-end">
         <div className="text-xs font-medium text-content-muted group-hover:text-primary flex items-center space-x-1 transition-colors">
           <span>View team</span>
           <LuArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />

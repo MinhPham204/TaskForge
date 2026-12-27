@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { LuPlus, LuUsers, LuLayoutGrid, LuList } from 'react-icons/lu';
+import { LuPlus, LuUsers, LuUserPlus, LuLayoutGrid, LuList } from 'react-icons/lu';
 import DashboardLayout from '../../components/layouts/DashboardLayout';
 import { LoadingState, ErrorState, EmptyState } from '../../components/common/PageState';
 import SystemStatusBar from '../../components/common/SystemStatusBar';
@@ -8,7 +8,6 @@ import useUserAuth from '../../hooks/useUserAuth.jsx';
 import { useGetTeamsQuery, useCreateTeamMutation } from '../../services/teamApi';
 import TeamCard from './components/TeamCard';
 import TeamListView from './components/TeamListView';
-import TeamOverviewSidebar from './components/TeamOverviewSidebar';
 import TeamFilterStrip from './components/TeamFilterStrip';
 import CreateTeamModal from './components/CreateTeamModal';
 import InviteOrgMemberModal from './components/InviteOrgMemberModal';
@@ -26,7 +25,6 @@ const TeamListPage = () => {
   const [createTeam, { isLoading: isCreating }] = useCreateTeamMutation();
 
   const [viewMode, setViewMode] = useState('grid');
-  const [activeTab, setActiveTab] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
@@ -37,34 +35,13 @@ const TeamListPage = () => {
     setIsInviteModalOpen(false);
   }, [canInvite, activeOrganizationId]);
 
-  const filterTabs = useMemo(() => {
-    const isCross = (t) => t.name?.toLowerCase().includes('cross') || t.isCrossFunctional;
-    const deptCount = teams.filter((t) => !isCross(t)).length;
-    const crossCount = teams.filter(isCross).length;
-    return [
-      { id: 'ALL', label: 'All Teams', count: teams.length },
-      { id: 'DEPARTMENTS', label: 'Departments', count: deptCount },
-      { id: 'CROSS_FUNCTIONAL', label: 'Cross-functional', count: crossCount },
-    ];
-  }, [teams]);
-
   const filteredTeams = useMemo(() => {
-    const isCross = (t) => t.name?.toLowerCase().includes('cross') || t.isCrossFunctional;
-    return teams.filter((t) => {
-      if (activeTab === 'DEPARTMENTS' && isCross(t)) return false;
-      if (activeTab === 'CROSS_FUNCTIONAL' && !isCross(t)) return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        return t.name?.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q);
-      }
-      return true;
-    });
-  }, [teams, activeTab, searchQuery]);
-
-  const totalMembers = useMemo(
-    () => teams.reduce((acc, t) => acc + (t.membersCount || t.members?.length || 4), 0),
-    [teams]
-  );
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return teams;
+    return teams.filter(
+      (t) => t.name?.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q),
+    );
+  }, [teams, searchQuery]);
 
   const handleCreateTeamSubmit = async (payload) => {
     if (!canCreateTeam) return;
@@ -122,10 +99,21 @@ const TeamListPage = () => {
               </button>
             </div>
 
+            {canInvite && (
+              <button
+                type="button"
+                onClick={() => setIsInviteModalOpen(true)}
+                className="inline-flex items-center whitespace-nowrap space-x-1.5 bg-surface hover:bg-surface-muted text-content border border-border text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer"
+              >
+                <LuUserPlus className="w-3.5 h-3.5 text-content-muted" />
+                <span>Invite Organization Members</span>
+              </button>
+            )}
+
             {canCreateTeam && <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              className="inline-flex items-center space-x-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 text-xs font-medium px-3 py-1.5 rounded-md shadow-2xs transition-colors cursor-pointer"
+              className="inline-flex items-center whitespace-nowrap space-x-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 text-xs font-medium px-3 py-1.5 rounded-md shadow-2xs transition-colors cursor-pointer"
             >
               <LuPlus className="w-3.5 h-3.5" />
               <span>New Team</span>
@@ -133,11 +121,8 @@ const TeamListPage = () => {
           </div>
         </div>
 
-        {/* Filter Tabs & Search Strip */}
+        {/* Search Strip */}
         <TeamFilterStrip
-          tabs={filterTabs}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
         />
@@ -171,7 +156,7 @@ const TeamListPage = () => {
           />
         )}
 
-        {/* Main Content Area (Teams Grid/List + Right Overview Sidebar) */}
+        {/* Main Content Area (Teams Grid/List) */}
         {!isLoading && !isError && teams.length > 0 && (
           <div className="flex gap-6 items-start">
             <div className="flex-1 min-w-0">
@@ -197,12 +182,6 @@ const TeamListPage = () => {
                 />
               )}
             </div>
-
-            <TeamOverviewSidebar
-              totalTeams={teams.length}
-              totalMembers={totalMembers || 48}
-              onInviteClick={canInvite ? () => setIsInviteModalOpen(true) : undefined}
-            />
           </div>
         )}
 

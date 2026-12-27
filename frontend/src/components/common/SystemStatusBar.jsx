@@ -7,7 +7,6 @@ const DEFAULT_SHORTCUTS = [
 ];
 
 const SystemStatusBar = ({
-  statusText = 'Synced / production-us-east-1',
   shortcuts = [],
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -39,9 +38,6 @@ const SystemStatusBar = ({
           onClick={() => setIsOpen(true)}
           className="flex items-center gap-2 bg-surface/90 backdrop-blur-md border border-border text-content-muted px-3 py-1.5 rounded-md shadow-md hover:shadow-lg hover:border-primary/40 text-[11px] font-medium transition-all cursor-pointer"
         >
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-content font-medium">{statusText}</span>
-          <span className="text-border">|</span>
           <span className="text-content-muted">
             Press <kbd className="font-mono bg-surface-muted px-1 py-0.5 rounded text-content border border-border">?</kbd> for shortcuts
           </span>

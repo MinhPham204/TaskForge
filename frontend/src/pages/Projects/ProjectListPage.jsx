@@ -3,27 +3,21 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import {
   LuPlus,
   LuFolderKanban,
-  LuCalendar,
-  LuArrowRight,
-  LuShield,
-  LuUserCheck,
+  LuDownload,
   LuCheck,
   LuList,
   LuKanban,
   LuSearch,
   LuArrowUpDown,
   LuChevronDown,
-  LuExternalLink,
   LuX,
-  LuUsers,
 } from 'react-icons/lu';
 import DashboardLayout from '../../components/layouts/DashboardLayout';
-import Modal from '../../components/common/Modal';
 import { LoadingState, ErrorState, EmptyState } from '../../components/common/PageState';
 import useUserAuth from '../../hooks/useUserAuth.jsx';
 import { useGetProjectsQuery, useCreateProjectMutation } from '../../services/projectApi';
-import ProjectInsightsSidebar from './components/ProjectInsightsSidebar';
 import ProjectBoardView from './components/ProjectBoardView';
+import { projectRoleLabel } from './projectRole';
 import CreateProjectModal from './components/CreateProjectModal';
 
 const STATE_TABS = [
@@ -89,7 +83,7 @@ function formatSmartDueDate(dueDateStr) {
 const ProjectListPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { hasPermission, activeOrganization, activeOrganizationId, user } = useUserAuth();
+  const { hasPermission, activeOrganization, activeOrganizationId } = useUserAuth();
   const canCreateProject = hasPermission('org.projects.create');
   const shouldCreate = searchParams.get('create') === 'true';
 
@@ -245,8 +239,7 @@ const ProjectListPage = () => {
       return (
         <span className="inline-flex items-center space-x-1.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded text-[11px] font-medium">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          <span>On track</span>
-          <span className="text-content-muted">· Active</span>
+          <span>Active</span>
         </span>
       );
     }
@@ -254,8 +247,7 @@ const ProjectListPage = () => {
       return (
         <span className="inline-flex items-center space-x-1.5 bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 px-1.5 py-0.5 rounded text-[11px] font-medium">
           <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-          <span>Scoping</span>
-          <span className="text-content-muted">· Draft</span>
+          <span>Draft</span>
         </span>
       );
     }
@@ -279,19 +271,6 @@ const ProjectListPage = () => {
     const monogram = getMonogram(project.name);
     const theme = getProjectTheme(project.id);
     const dueInfo = formatSmartDueDate(project.dueDate);
-    const progress =
-      project.state === 'COMPLETED'
-        ? 100
-        : project.state === 'ARCHIVED'
-        ? 100
-        : project.state === 'DRAFT'
-        ? 45
-        : 72;
-
-    const isManager = project.viewer?.projectRole === 'PROJECT_MANAGER';
-    const leadName = isManager ? (user?.name || 'Alex Johnson') : 'Team Lead';
-    const leadInitials = isManager ? getMonogram(user?.name || 'Alex Johnson') : 'TL';
-
     return (
       <div
         key={project.id}
@@ -310,9 +289,6 @@ const ProjectListPage = () => {
               <span className="text-xs font-semibold text-content group-hover:text-primary transition-colors truncate">
                 {project.name}
               </span>
-              <span className="hidden md:inline-flex text-[10px] font-mono text-content-muted bg-surface-muted px-1 rounded border border-border/40">
-                {project.state === 'ACTIVE' ? 'Q4' : project.state === 'DRAFT' ? 'Draft' : project.state}
-              </span>
             </div>
             <p className="text-[11px] text-content-muted truncate max-w-sm mt-0.5">
               {project.description || 'No description provided.'}
@@ -320,41 +296,19 @@ const ProjectListPage = () => {
           </div>
         </div>
 
-        {/* Health / State */}
+        {/* State */}
         <div className="hidden sm:flex sm:col-span-2 items-center space-x-2">
           {renderHealthBadge(project)}
         </div>
 
-        {/* Lead */}
-        <div className="hidden sm:flex sm:col-span-2 items-center space-x-1.5 min-w-0">
-          <div className="w-4 h-4 rounded-full bg-zinc-800 text-white text-[8px] font-medium flex items-center justify-center shrink-0">
-            {leadInitials}
-          </div>
-          <span className="text-xs text-content-muted truncate">{leadName}</span>
+        {/* Your role */}
+        <div className="hidden sm:block sm:col-span-2 text-xs text-content-muted truncate">
+          {projectRoleLabel(project.viewer?.projectRole)}
         </div>
 
         {/* Target Date */}
-        <div className="hidden sm:block sm:col-span-1 text-xs text-content-muted font-mono">
+        <div className="hidden sm:block sm:col-span-3 text-xs text-content-muted font-mono">
           {dueInfo ? dueInfo.text : 'No target'}
-        </div>
-
-        {/* Progress */}
-        <div className="hidden sm:flex sm:col-span-2 items-center justify-end space-x-2.5">
-          {project.state === 'COMPLETED' ? (
-            <span className="text-xs text-content-muted font-mono">100% · 14 sign-offs</span>
-          ) : project.state === 'ARCHIVED' ? (
-            <span className="text-xs text-content-muted font-mono">All nodes retired</span>
-          ) : (
-            <>
-              <div className="w-16 bg-surface-muted border border-border/40 h-1.5 rounded-full overflow-hidden">
-                <div
-                  className={`${theme.accent} h-full rounded-full transition-all`}
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-              <span className="text-xs text-content font-mono font-medium">{progress}%</span>
-            </>
-          )}
         </div>
       </div>
     );
@@ -413,6 +367,17 @@ const ProjectListPage = () => {
               </button>
             </div>
 
+            {projects.length > 0 && (
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center space-x-1.5 bg-surface hover:bg-surface-muted text-content-muted hover:text-content border border-border text-xs font-medium px-3 py-1.5 rounded-md transition-colors cursor-pointer"
+              >
+                <LuDownload className="w-3.5 h-3.5" />
+                <span>Export CSV</span>
+              </button>
+            )}
+
             {/* New Project Button */}
             {canCreateProject && <button
               type="button"
@@ -461,29 +426,29 @@ const ProjectListPage = () => {
               <LuSearch className="w-3.5 h-3.5 text-content-muted absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
-            {/* Lead Filter Chip */}
+            {/* Role Filter Chip */}
             <div className="relative inline-block">
               <select
                 value={leadFilter}
                 onChange={(e) => setLeadFilter(e.target.value)}
                 className="appearance-none text-xs bg-surface border border-border text-content px-2 py-1 pr-6 rounded-md hover:bg-surface-muted cursor-pointer focus:outline-none"
               >
-                <option value="ALL">Lead: Anyone</option>
-                <option value="MINE">Lead: Managed by me</option>
+                <option value="ALL">Role: Any</option>
+                <option value="MINE">Role: Managed by me</option>
               </select>
               <LuChevronDown className="w-3 h-3 text-content-muted absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
-            {/* Health Filter Chip */}
+            {/* State Filter Chip */}
             <div className="relative inline-block">
               <select
                 value={healthFilter}
                 onChange={(e) => setHealthFilter(e.target.value)}
                 className="appearance-none text-xs bg-surface border border-border text-content px-2 py-1 pr-6 rounded-md hover:bg-surface-muted cursor-pointer focus:outline-none"
               >
-                <option value="ALL">Health: All</option>
-                <option value="ACTIVE">Health: Active</option>
-                <option value="DRAFT">Health: Scoping (Draft)</option>
+                <option value="ALL">State: All</option>
+                <option value="ACTIVE">State: Active</option>
+                <option value="DRAFT">State: Draft</option>
               </select>
               <LuChevronDown className="w-3 h-3 text-content-muted absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
@@ -533,7 +498,7 @@ const ProjectListPage = () => {
           />
         )}
 
-        {/* Main Feed + Insights Layout */}
+        {/* Main Feed */}
         {!isLoading && !isError && projects.length > 0 && (
           <div className="flex gap-6 items-start">
             {/* Main Area: List or Board View */}
@@ -552,10 +517,9 @@ const ProjectListPage = () => {
                   {/* Table Column Titles */}
                   <div className="grid grid-cols-12 gap-3 px-3 py-1.5 text-[11px] font-medium text-content-muted uppercase tracking-wider border-b border-border/40">
                     <div className="col-span-12 sm:col-span-5">Project</div>
-                    <div className="hidden sm:block sm:col-span-2">Health / State</div>
-                    <div className="hidden sm:block sm:col-span-2">Lead</div>
-                    <div className="hidden sm:block sm:col-span-1">Target</div>
-                    <div className="hidden sm:block sm:col-span-2 text-right">Progress</div>
+                    <div className="hidden sm:block sm:col-span-2">State</div>
+                    <div className="hidden sm:block sm:col-span-2">Your role</div>
+                    <div className="hidden sm:block sm:col-span-3">Target</div>
                   </div>
 
                   {/* GROUP 1: ACTIVE */}
@@ -629,9 +593,6 @@ const ProjectListPage = () => {
                 </div>
               )}
             </div>
-
-            {/* Subtle Insights Sidebar (Right Rail) */}
-            <ProjectInsightsSidebar onExport={handleExportCsv} />
           </div>
         )}
 
@@ -695,9 +656,6 @@ const ProjectListPage = () => {
           onClick={() => setIsShortcutsOpen(true)}
           className="flex items-center gap-2 bg-surface/90 backdrop-blur-md border border-border text-content-muted px-3 py-1.5 rounded-md shadow-md hover:shadow-lg hover:border-primary/40 text-[11px] font-medium transition-all cursor-pointer"
         >
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-content">Synced / production-us-east-1</span>
-          <span className="text-border">|</span>
           <span className="text-content-muted">
             Press <kbd className="font-mono bg-surface-muted px-1 py-0.5 rounded text-content border border-border">?</kbd> for shortcuts
           </span>

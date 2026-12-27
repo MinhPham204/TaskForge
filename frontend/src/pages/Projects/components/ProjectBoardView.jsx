@@ -1,5 +1,6 @@
 import React from 'react';
 import { LuCalendar } from 'react-icons/lu';
+import { projectRoleLabel } from '../projectRole';
 
 const COLUMNS = [
   { id: 'ACTIVE', title: 'Active', subtitle: 'In flight & active sprint', badgeColor: 'bg-emerald-500' },
@@ -42,7 +43,6 @@ const ProjectBoardView = ({
                 const monogram = getMonogram ? getMonogram(project.name) : project.name.slice(0, 2).toUpperCase();
                 const theme = getProjectTheme ? getProjectTheme(project.id) : { accent: 'bg-blue-500', badge: 'bg-blue-50 text-blue-700' };
                 const dueInfo = formatSmartDueDate ? formatSmartDueDate(project.dueDate) : null;
-                const progress = project.state === 'COMPLETED' ? 100 : project.state === 'ARCHIVED' ? 100 : project.state === 'DRAFT' ? 45 : 72;
 
                 return (
                   <div
@@ -64,30 +64,11 @@ const ProjectBoardView = ({
                       </div>
                     </div>
 
-                    {/* Progress bar */}
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[10px] text-content-muted">
-                        <span>Progress</span>
-                        <span className="font-mono">{progress}%</span>
-                      </div>
-                      <div className="w-full bg-surface-muted h-1 rounded-full overflow-hidden">
-                        <div
-                          className={`${theme.accent} h-full rounded-full transition-all`}
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-                    </div>
-
                     {/* Footer */}
                     <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[11px] text-content-muted">
-                      <div className="flex items-center gap-1">
-                        <div className="w-4 h-4 rounded-full bg-zinc-800 text-white text-[8px] font-semibold flex items-center justify-center">
-                          {project.viewer?.projectRole === 'PROJECT_MANAGER' ? 'AJ' : 'TM'}
-                        </div>
-                        <span className="truncate max-w-[90px]">
-                          {project.viewer?.projectRole === 'PROJECT_MANAGER' ? 'Lead' : 'Member'}
-                        </span>
-                      </div>
+                      <span className="truncate">
+                        {projectRoleLabel(project.viewer?.projectRole)}
+                      </span>
 
                       {dueInfo && (
                         <div className="flex items-center gap-1 font-mono text-[10px]">
