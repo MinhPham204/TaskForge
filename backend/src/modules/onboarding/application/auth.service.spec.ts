@@ -113,7 +113,10 @@ describe('PostgresAuthService', () => {
       .mockResolvedValueOnce('refresh-token');
     save.mockResolvedValue(user);
 
-    await service.login({ email: user.email, password: 'password-123' });
+    await service.login(
+      { email: user.email, password: 'password-123' },
+      '127.0.0.1',
+    );
 
     expect(jwt.signAsync).toHaveBeenCalledWith(
       { sub: user.id, email: user.email },

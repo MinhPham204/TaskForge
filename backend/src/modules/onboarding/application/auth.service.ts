@@ -26,6 +26,7 @@ import type {
 import { writePostgresAudit } from '../../collaboration/application/audit.writer';
 import { PasswordResetChallenges, resetDigest } from './password-reset';
 import { SignupOtpChallenges } from './signup-otp';
+import { LoginAttempts } from './login-attempts';
 import { UserEntity as ResetUserEntity } from '../persistence/typeorm/onboarding.entities';
 
 export interface CompletePostgresSignupInput {
@@ -194,10 +195,15 @@ export class PostgresAuthService {
     return { ...tokens, user: sanitizeUser(savedUser) };
   }
 
-  async login(input: PostgresLoginInput): Promise<PostgresAuthResult> {
-    const user = await this.users.findByEmailWithCredentials(
-      normalizeEmail(input.email),
-    );
+  async login(
+    input: PostgresLoginInput,
+    ip: string,
+  ): Promise<PostgresAuthResult> {
+    const email = normalizeEmail(input.email);
+    const attempts = new LoginAttempts(this.redisService);
+    const limitAddress = !DEMO_USER_EMAILS.has(email);
+    await attempts.reserve(email, ip, limitAddress);
+    const user = await this.users.findByEmailWithCredentials(email);
     if (!user || user.disabledAt || !user.passwordHash) {
       throw new UnauthorizedException('Invalid email or password');
     }
@@ -209,6 +215,7 @@ export class PostgresAuthService {
     if (!passwordMatches) {
       throw new UnauthorizedException('Invalid email or password');
     }
+    await attempts.succeeded(email, ip, limitAddress);
 
     const tokens = await this.issueTokens(user);
     await this.storeRefreshToken(user, tokens.refreshToken, user.passwordHash);
@@ -495,6 +502,12 @@ export class PostgresAuthService {
         targetId: user.id,
       });
     });
+    // Do not leave the owner blocked by the guesses that led to the reset.
+    await new LoginAttempts(this.redisService).succeeded(
+      normalizeEmail(input.email),
+      ip,
+      false,
+    );
     return {
       message:
         'Password reset successfully. Please sign in with your new password.',

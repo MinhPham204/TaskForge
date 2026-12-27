@@ -39,6 +39,7 @@ const testFiles = [
   'test/project-module.integration.e2e-spec.ts',
   'test/project-participants.integration.e2e-spec.ts',
   'test/signup-otp.integration.e2e-spec.ts',
+  'test/login-attempts.integration.e2e-spec.ts',
   'test/project-qualification.integration.e2e-spec.ts',
   'test/project-schema.integration.e2e-spec.ts',
   'test/project-status.integration.e2e-spec.ts',

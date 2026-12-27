@@ -33,6 +33,7 @@ import {
   UpdatePostgresPersonalPreferencesDto,
 } from './dto/auth.dto';
 import { PostgresCurrentUserId } from './current-user.decorator';
+import { clientIp, type ClientRequest } from '../../../common/http/client-ip';
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -48,18 +49,18 @@ export class PostgresAuthController {
   @ApiOperation({ summary: 'Send an email verification OTP' })
   register(
     @Body() dto: PostgresRegisterDto,
-    @Req() request: { ip?: string },
+    @Req() request: ClientRequest,
   ) {
-    return this.auth.register(dto.email, request.ip ?? 'unknown');
+    return this.auth.register(dto.email, clientIp(request));
   }
 
   @Post('verify-otp')
   @ApiOperation({ summary: 'Verify OTP and return a short-lived signup token' })
   verifyOtp(
     @Body() dto: PostgresVerifyOtpDto,
-    @Req() request: { ip?: string },
+    @Req() request: ClientRequest,
   ) {
-    return this.auth.verifyOtp(dto.email, dto.otp, request.ip ?? 'unknown');
+    return this.auth.verifyOtp(dto.email, dto.otp, clientIp(request));
   }
 
   @Post('set-password')
@@ -76,26 +77,26 @@ export class PostgresAuthController {
 
   @Post('login')
   @ApiOperation({ summary: 'Sign in with an existing global user' })
-  login(@Body() dto: PostgresLoginDto) {
-    return this.auth.login(dto);
+  login(@Body() dto: PostgresLoginDto, @Req() request: ClientRequest) {
+    return this.auth.login(dto, clientIp(request));
   }
 
   @Post('forgot-password')
   @HttpCode(202)
   forgotPassword(
     @Body() dto: PostgresForgotPasswordDto,
-    @Req() request: { ip?: string },
+    @Req() request: ClientRequest,
   ) {
-    return this.auth.forgotPassword(dto.email, request.ip ?? 'unknown');
+    return this.auth.forgotPassword(dto.email, clientIp(request));
   }
 
   @Post('reset-password')
   @HttpCode(200)
   resetPassword(
     @Body() dto: PostgresResetPasswordDto,
-    @Req() request: { ip?: string },
+    @Req() request: ClientRequest,
   ) {
-    return this.auth.resetPassword(dto, request.ip ?? 'unknown');
+    return this.auth.resetPassword(dto, clientIp(request));
   }
 
   @Post('refresh')
